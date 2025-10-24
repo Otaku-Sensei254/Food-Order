@@ -1,0 +1,47 @@
+------------------Server.js-----------------
+const express = require('express');
+const bodyParser = require('body-parser');
+const cors = require('cors');
+const http = require('http');
+const socketIo = require('socket.io');
+
+const app = express();
+const server = http.createServer(app);
+const io = socketIo(server);
+
+const port = 3000;
+
+app.use(cors());
+app.use(bodyParser.json());
+
+let menu = [
+    { id: 1, name: 'Pizza' },
+    { id: 2, name: 'Burger' },
+    { id: 3, name: 'Pasta' },
+    { id: 4, name: 'Salad' }
+];
+
+let orders = [];
+
+app.get('/api/menu', (req, res) => {
+    res.json(menu);
+});
+
+app.post('/api/orders', (req, res) => {
+    const { table, dish, customerName } = req.body;
+    const newOrder = { table, dish, customerName };
+    orders.push(newOrder);
+    io.emit('new_order', newOrder);
+    res.json(newOrder);
+});
+
+io.on('connection', (socket) => {
+    console.log('New client connected');
+    socket.on('disconnect', () => {
+        console.log('Client disconnected');
+    });
+});
+
+server.listen(port, () => {
+    console.log(`Server running on http://localhost:${port}`);
+});

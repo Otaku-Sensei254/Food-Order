@@ -1,0 +1,202 @@
+----------------App.js-------------------
+import React, { useState, useEffect } from 'react';
+import './App.css';
+import axios from 'axios';
+
+const App = () => {
+    const [tables, setTables] = useState([...Array(10).keys()].map(i => i + 1));
+    const [menu, setMenu] = useState([]);
+    const [selectedTable, setSelectedTable] = useState(localStorage.getItem('selectedTable') || '');
+    const [selectedDish, setSelectedDish] = useState(localStorage.getItem('selectedDish') || '');
+    const [customerName, setCustomerName] = useState(localStorage.getItem('customerName') || '');
+
+    useEffect(() => {
+        // Fetch the menu from the backend
+        axios.get('/api/menu')
+            .then(response => setMenu(response.data))
+            .catch(error => console.error('Error fetching menu:', error));
+    }, []);
+
+    const handleOrder = (e) => {
+        e.preventDefault();
+        const order = {
+            table: selectedTable,
+            dish: selectedDish,
+            customerName,
+        };
+
+        // Send the order to the backend
+        axios.post('/api/orders', order)
+            .then(response => {
+                alert('Order placed successfully');
+            })
+            .catch(error => console.error('Error placing order:', error));
+    };
+
+    const handleTableChange = (e) => {
+        setSelectedTable(e.target.value);
+        localStorage.setItem('selectedTable', e.target.value);
+    };
+
+    const handleDishChange = (e) => {
+        setSelectedDish(e.target.value);
+        localStorage.setItem('selectedDish', e.target.value);
+    };
+
+    const handleNameChange = (e) => {
+        setCustomerName(e.target.value);
+        localStorage.setItem('customerName', e.target.value);
+    };
+
+    return (
+        <div className="container">
+            <h1>Restaurant Food Order System</h1>
+            <form onSubmit={handleOrder}>
+                <label>Table:</label>
+                <select value={selectedTable} onChange={handleTableChange} required>
+                    <option value="">Select a table</option>
+                    {tables.map(table => (
+                        <option key={table} value={table}>{table}</option>
+                    ))}
+                </select>
+                <label>Dish:</label>
+                <select value={selectedDish} onChange={handleDishChange} required>
+                    <option value="">Select a dish</option>
+                    {menu.map(dish => (
+                        <option key={dish.id} value={dish.name}>{dish.name}</option>
+                    ))}
+                </select>
+                <label>Name:</label>
+                <input 
+                    type="text" 
+                    value={customerName} 
+                    onChange={handleNameChange} 
+                    required 
+                />
+                <button type="submit">Place Order</button>
+            </form>
+        </div>
+    );
+};
+
+export default App;
+---------------------App.css--------------------
+body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    background-color: #f0f0f0;
+}
+
+.container {
+    background-color: #fff;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    width: 400px;
+}
+
+h1 {
+    text-align: center;
+}
+
+form {
+    display: flex;
+    flex-direction: column;
+}
+
+label {
+    margin-top: 10px;
+}
+
+select, input {
+    margin-bottom: 10px;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+}
+
+button {
+    padding: 10px;
+    background-color: #007bff;
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+button:hover {
+    background-color: #0056b3;
+}
+
+------------------Reception.js---------------
+import React, { useEffect, useState } from 'react';
+import io from 'socket.io-client';
+import './Reception.css';
+
+const socket = io('http://localhost:3000');
+
+const Reception = () => {
+    const [orders, setOrders] = useState([]);
+
+    useEffect(() => {
+        socket.on('new_order', (order) => {
+            setOrders(prevOrders => [...prevOrders, order]);
+        });
+    }, []);
+
+    return (
+        <div className="container">
+            <h1>Reception Orders</h1>
+            <ul>
+                {orders.map((order, index) => (
+                    <li key={index}>
+                        {order.customerName} at Table {order.table} ordered {order.dish}
+                    </li>
+                ))}
+            </ul>
+        </div>
+    );
+};
+
+export default Reception;
+
+
+----------------Reception.css---------------
+body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    background-color: #f0f0f0;
+}
+
+.container {
+    background-color: #fff;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    width: 400px;
+}
+
+h1 {
+    text-align: center;
+}
+
+ul {
+    list-style-type: none;
+    padding: 0;
+}
+
+li {
+    padding: 5px 0;
+    border-bottom: 1px solid #ccc;
+}
+
